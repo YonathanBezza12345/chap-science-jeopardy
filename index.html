@@ -91,6 +91,9 @@ button{font:inherit;cursor:pointer}
 .tag{font-family:"Bebas Neue",Impact,sans-serif;font-size:clamp(20px,2.4vw,28px);color:#fff}
 .tag b{color:var(--gold);font-weight:400}
 .clue{font-weight:800;font-size:clamp(24px,3.6vw,44px);line-height:1.25;margin:18px auto 22px;max-width:30ch;text-wrap:balance}
+.hint{display:none;margin:0 auto 14px;max-width:46ch;padding:10px 16px;border-radius:12px;background:rgba(255,195,25,.14);border:2px solid rgba(255,195,25,.5);font-size:clamp(17px,2vw,22px);font-weight:700}
+.hint.on{display:block}
+.hint b{color:var(--gold)}
 .ans{display:none;border-top:2px dashed rgba(255,255,255,.3);padding-top:16px;margin-top:6px}
 .ans.on{display:block}
 .ans .a{font-weight:800;font-size:clamp(26px,3.6vw,42px);color:var(--gold);margin:0}
@@ -114,11 +117,9 @@ button{font:inherit;cursor:pointer}
   <div class="card">
     <div class="tag" id="clueTag"></div>
     <p class="clue" id="clueText"></p>
-    <div class="row" id="clueRow"><button class="btn gold" id="clueBtn">Show clue</button></div>
-    <div id="afterClue">
     <div class="timer"><span class="clock" id="clock">45</span><button class="btn" id="timerBtn">Start 45-second timer</button></div>
-    <div class="row"><button class="btn gold" id="showBtn">Show answer</button></div>
-    </div>
+    <p class="hint" id="hintText"></p>
+    <div class="row"><button class="btn" id="hintBtn">Show hint</button><button class="btn gold" id="showBtn">Show answer</button></div>
     <div class="row"><button class="btn" id="backBtn">Back to board (keep square open)</button></div>
     <div class="ans" id="ans"><p class="a" id="ansText"></p><p class="why" id="whyText"></p></div>
     <div class="award" id="award">
@@ -138,6 +139,7 @@ button{font:inherit;cursor:pointer}
       <li>Teams take turns picking a category and a point value.</li>
       <li>Read the clue. Talk with your team for 45 seconds.</li>
       <li>Answer like a question: "What is gravity?"</li>
+      <li>Stuck? Your teacher can show a hint.</li>
       <li>Right answer: your team gets the points. Wrong answer: another team can try to steal.</li>
       <li>When every square is gone, the team with the most points wins!</li>
     </ol>
@@ -166,41 +168,41 @@ button{font:inherit;cursor:pointer}
 {
 const CATS=[
 {n:"Bridges",q:[
-["This is the squeezing, pushing force on the top of a bridge beam.","What is compression?","Compression squeezes things together. Its opposite is tension, which pulls and stretches."],
-["This is the weight of the bridge itself. It never changes.","What is dead load?","The beams and road are always there, so their weight stays the same."],
-["This is the weight of cars, trucks, and people on a bridge. It changes all the time.","What is live load?","Traffic comes and goes, so this weight keeps changing."],
-["This kind of bridge has a curved shape that pushes the weight out to its ends.","What is an arch bridge?","The curve sends the load outward into the supports on each side."],
-["Engineers build truss bridges out of this shape because it can't squish flat like a square can.","What is a triangle?","A square can lean over into a slanted shape. A triangle can't change shape unless a side breaks."]]},
+["This is the squeezing, pushing force on the top of a bridge beam.","What is compression?","Compression squeezes things together. Its opposite is tension, which pulls and stretches.","Think of squeezing a sponge. The opposite force, tension, pulls and stretches."],
+["This is the weight of the bridge itself. It never changes.","What is dead load?","The beams and road are always there, so their weight stays the same.","There are two kinds of load: dead load and live load. Which one never changes?"],
+["This is the weight of cars, trucks, and people on a bridge. It changes all the time.","What is live load?","Traffic comes and goes, so this weight keeps changing.","Dead load or live load? This one comes and goes as traffic crosses."],
+["This kind of bridge has a curved shape that pushes the weight out to its ends.","What is an arch bridge?","The curve sends the load outward into the supports on each side.","The three bridge types are beam, arch, and truss. This one is curved like a rainbow."],
+["Engineers build truss bridges out of this shape because it can't squish flat like a square can.","What is a triangle?","A square can lean over into a slanted shape. A triangle can't change shape unless a side breaks.","This shape has 3 sides."]]},
 {n:"Atoms",q:[
-["This tiny part of an atom has a positive (+) charge.","What is a proton?","Protons have a +1 charge and live in the nucleus, the center of the atom."],
-["This tiny part of an atom has a negative (−) charge and moves around outside the nucleus.","What is an electron?","Electrons have a −1 charge and move in a cloud around the nucleus."],
-["This part of an atom has NO charge. It sits in the nucleus next to the protons.","What is a neutron?","Neutrons are not positive or negative, and they weigh about the same as a proton."],
-["When an atom loses an electron, it becomes positive. This positive atom is called this.","What is a cation?","Losing a negative electron leaves more protons than electrons, so the atom is positive."],
-["An atom has 8 protons and 9 electrons. Is it a cation or an anion?","What is an anion?","It has one extra electron, so it is negative (−1). Gaining electrons makes an anion."]]},
+["This tiny part of an atom has a positive (+) charge.","What is a proton?","Protons have a +1 charge and live in the nucleus, the center of the atom.","Its name starts with \"pro,\" like the word positive."],
+["This tiny part of an atom has a negative (−) charge and moves around outside the nucleus.","What is an electron?","Electrons have a −1 charge and move in a cloud around the nucleus.","Its name starts the same way as the word \"electricity.\""],
+["This part of an atom has NO charge. It sits in the nucleus next to the protons.","What is a neutron?","Neutrons are not positive or negative, and they weigh about the same as a proton.","Its name sounds like the word \"neutral,\" which means not on either side."],
+["When an atom loses an electron, it becomes positive. This positive atom is called this.","What is a cation?","Losing a negative electron leaves more protons than electrons, so the atom is positive.","This word has a \"t\" in it, and a \"t\" looks like a plus sign (+)."],
+["An atom has 8 protons and 9 electrons. Is it a cation or an anion?","What is an anion?","It has one extra electron, so it is negative (−1). Gaining electrons makes an anion.","More electrons than protons means the atom is negative. The negative ion starts with \"an.\""]]},
 {n:"Space Medicine",q:[
-["Astronauts' eyes, skin, and bones all change in space because this force is missing.","What is gravity?","Without gravity pulling things down, fluids, skin cells, and bones act differently."],
-["Space food is dried out or put in pouches to stop crumbs and this fuzzy stuff that grows on old food.","What is mold?","Crumbs can float into equipment, and mold can make astronauts sick."],
-["Astronaut Scott Kelly went to space while this person, his identical twin brother, stayed on Earth.","Who is Mark Kelly?","Scientists compared the twins to see how living in space changes the body."],
-["In space, fluid moves up into the head and presses on the back of the eye, making it do this.","What is flatten?","This is part of SANS. The optic nerve can also swell, and eyesight can get worse."],
-["This tech makes a live 3D image of a doctor on Earth so they can \"visit\" an astronaut in space.","What is holoportation?","Special cameras build a 3D image in real time, so the doctor seems to be right there."]]},
+["Astronauts' eyes, skin, and bones all change in space because this force is missing.","What is gravity?","Without gravity pulling things down, fluids, skin cells, and bones act differently.","It's the force that makes a ball fall back down when you throw it up."],
+["Space food is dried out or put in pouches to stop crumbs and this fuzzy stuff that grows on old food.","What is mold?","Crumbs can float into equipment, and mold can make astronauts sick.","It's fuzzy, green or white, and grows on old bread."],
+["Astronaut Scott Kelly went to space while this person, his identical twin brother, stayed on Earth.","Who is Mark Kelly?","Scientists compared the twins to see how living in space changes the body.","He is also an astronaut, and his first name starts with M."],
+["In space, fluid moves up into the head and presses on the back of the eye, making it do this.","What is flatten?","This is part of SANS. The optic nerve can also swell, and eyesight can get worse.","The back of the eye goes from round to ______, like a pancake."],
+["This tech makes a live 3D image of a doctor on Earth so they can \"visit\" an astronaut in space.","What is holoportation?","Special cameras build a 3D image in real time, so the doctor seems to be right there.","The word mixes \"hologram\" and \"teleportation.\""]]},
 {n:"Coke & Mentos",q:[
-["This gas makes soda fizzy and shoots out in the geyser.","What is carbon dioxide (CO₂)?","Soda is sealed with lots of CO₂ gas packed inside, just waiting to escape."],
-["Each tiny bump on a Mentos is a spot where bubbles form fast. Scientists call it a ______ site.","What is nucleation?","Every bump is a nucleation site, so bubbles form on all of them at once."],
-["Soda holds more gas than it normally could. The science word for this starts with \"super.\"","What is supersaturated?","The extra gas is trapped until something gives it an easy way out."],
-["Is the Mentos geyser a chemical reaction or a physical process?","What is a physical process?","Nothing new is made. The gas was already in the soda, and the candy just lets it out fast."],
-["Diet Coke shoots higher than regular Coke because its sweetener weakens this. It is the pull that holds the top layer of a liquid together.","What is surface tension?","Lower surface tension lets bubbles form and pop free more easily."]]},
+["This gas makes soda fizzy and shoots out in the geyser.","What is carbon dioxide (CO₂)?","Soda is sealed with lots of CO₂ gas packed inside, just waiting to escape.","Its chemical formula is CO₂."],
+["Each tiny bump on a Mentos is a spot where bubbles form fast. Scientists call it a ______ site.","What is nucleation?","Every bump is a nucleation site, so bubbles form on all of them at once.","The word starts with \"nucle,\" like the nucleus of an atom."],
+["Soda holds more gas than it normally could. The science word for this starts with \"super.\"","What is supersaturated?","The extra gas is trapped until something gives it an easy way out.","Saturated means full. Now add \"super\" to the front."],
+["Is the Mentos geyser a chemical reaction or a physical process?","What is a physical process?","Nothing new is made. The gas was already in the soda, and the candy just lets it out fast.","Chemical means something new is made. Physical means nothing new is made."],
+["Diet Coke shoots higher than regular Coke because its sweetener weakens this. It is the pull that holds the top layer of a liquid together.","What is surface tension?","Lower surface tension lets bubbles form and pop free more easily.","It's what lets some bugs walk on top of water. It's two words: surface ______."]]},
 {n:"Airplanes",q:[
-["Of the four forces of flight, this one pulls a plane down.","What is weight (gravity)?","Gravity pulls every plane toward the ground."],
-["Of the four forces of flight, this one slows a plane down when air pushes back on it.","What is drag?","Narrow, pointed shapes cut through the air with less drag."],
-["This force pushes a plane forward. On a jet, the engines make it.","What is thrust?","For a paper airplane, your throw gives it thrust."],
-["To help a paper airplane fly straight instead of flipping, add a paperclip to this part.","What is the nose?","A little weight in the front keeps the plane steady."],
-["Paper folding, the first step toward paper airplanes, started in this country about 2,000 years ago.","What is China?","People began folding paper into shapes soon after paper was invented there."]]},
+["Of the four forces of flight, this one pulls a plane down.","What is weight (gravity)?","Gravity pulls every plane toward the ground.","The four forces are thrust, lift, weight, and drag. Which one pulls down?"],
+["Of the four forces of flight, this one slows a plane down when air pushes back on it.","What is drag?","Narrow, pointed shapes cut through the air with less drag.","The four forces are thrust, lift, weight, and drag. Which one pushes back against the plane?"],
+["This force pushes a plane forward. On a jet, the engines make it.","What is thrust?","For a paper airplane, your throw gives it thrust.","The four forces are thrust, lift, weight, and drag. Which one pushes forward?"],
+["To help a paper airplane fly straight instead of flipping, add a paperclip to this part.","What is the nose?","A little weight in the front keeps the plane steady.","It's the pointy front of the plane."],
+["Paper folding, the first step toward paper airplanes, started in this country about 2,000 years ago.","What is China?","People began folding paper into shapes soon after paper was invented there.","It's a big country in Asia, home of the Great Wall."]]},
 {n:"The Eye",q:[
-["The tough, white part of your eye is called this.","What is the sclera?","The sclera protects the inside of the eye."],
-["This colored part of your eye controls how much light gets in.","What is the iris?","The iris is what makes eyes look brown, blue, green, or hazel."],
-["This clear front part of the eye helps you focus so things don't look blurry.","What is the cornea?","The cornea is like a clear window that helps focus images."],
-["This nerve carries messages from your eye to your brain.","What is the optic nerve?","It sends electrical messages so your brain can understand what you see."],
-["The retina has rods and cones. Rods sense light. Cones help you see this.","What is color?","Cones help identify colors, and rods help you see in dim light."]]}
+["The tough, white part of your eye is called this.","What is the sclera?","The sclera protects the inside of the eye.","It starts with \"s.\""],
+["This colored part of your eye controls how much light gets in.","What is the iris?","The iris is what makes eyes look brown, blue, green, or hazel.","It's also the name of a flower."],
+["This clear front part of the eye helps you focus so things don't look blurry.","What is the cornea?","The cornea is like a clear window that helps focus images.","It starts with \"cor\" and is a clear dome on the front of your eye."],
+["This nerve carries messages from your eye to your brain.","What is the optic nerve?","It sends electrical messages so your brain can understand what you see.","It's two words. The first word means \"having to do with seeing.\""],
+["The retina has rods and cones. Rods sense light. Cones help you see this.","What is color?","Cones help identify colors, and rods help you see in dim light.","Think of a box of crayons."]]}
 ];
 const VALS=[200,400,600,800,1000];
 const DEF=["Team 1","Team 2","Team 3","Team 4","Team 5"];
@@ -235,14 +237,14 @@ function drawTeams(){
 let cur=null,tick=null,left=45;
 function stopTimer(){clearInterval(tick);tick=null;left=45;$("clock").textContent="45";$("clock").classList.remove("low");$("timerBtn").textContent="Start 45-second timer"}
 function openClue(id){
-  const [ci,vi]=id.split("-").map(Number),c=CATS[ci],[q,a,w]=c.q[vi];
+  const [ci,vi]=id.split("-").map(Number),c=CATS[ci],[q,a,w,hn]=c.q[vi];
   cur={id,ci,vi,val:VALS[vi]};
   $("clueTag").innerHTML=`${esc(c.n)} · <b>$${VALS[vi]}</b>`;
   $("clueText").textContent=q;$("ansText").textContent=a;$("whyText").textContent=w;
   $("ans").classList.remove("on");$("award").classList.remove("on");$("showBtn").style.display="";
   $("awardBtns").innerHTML=S.names.map((n,i)=>`<button class="tbtn got" data-g="${i}">${esc(n)} +${cur.val}</button>`).join("");
-  $("clueText").style.display="none";$("clueRow").style.display="";$("afterClue").style.display="none";
-  stopTimer();open("clueOv");$("clueBtn").focus();
+  $("hintText").innerHTML="<b>Hint:</b> "+esc(hn);$("hintText").classList.remove("on");$("hintBtn").style.display="";
+  stopTimer();open("clueOv");$("showBtn").focus();
 }
 function open(id){$(id).classList.add("on")}
 function close(id){$(id).classList.remove("on")}
@@ -257,8 +259,8 @@ function finishClue(){
 
 $("board").addEventListener("click",e=>{const b=e.target.closest(".sq");if(!b)return;const id=b.dataset.id;
   if(S.used.includes(id)){S.used=S.used.filter(x=>x!==id);save()}openClue(id)});
-$("clueBtn").addEventListener("click",()=>{$("clueText").style.display="";$("clueRow").style.display="none";$("afterClue").style.display="";$("showBtn").focus()});
-$("showBtn").addEventListener("click",()=>{$("ans").classList.add("on");$("award").classList.add("on");$("showBtn").style.display="none";clearInterval(tick)});
+$("hintBtn").addEventListener("click",()=>{$("hintText").classList.add("on");$("hintBtn").style.display="none"});
+$("showBtn").addEventListener("click",()=>{$("ans").classList.add("on");$("award").classList.add("on");$("showBtn").style.display="none";$("hintBtn").style.display="none";clearInterval(tick)});
 $("backBtn").addEventListener("click",()=>{stopTimer();close("clueOv");drawBoard();cur=null});
 $("doneBtn").addEventListener("click",finishClue);
 $("awardBtns").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!cur)return;
