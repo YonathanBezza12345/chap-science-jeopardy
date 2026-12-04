@@ -114,7 +114,7 @@ button{font:inherit;cursor:pointer}
   <div class="card">
     <div class="tag" id="clueTag"></div>
     <p class="clue" id="clueText"></p>
-    <div class="timer"><span class="clock" id="clock">20</span><button class="btn" id="timerBtn">Start 20-second timer</button></div>
+    <div class="timer"><span class="clock" id="clock">45</span><button class="btn" id="timerBtn">Start 45-second timer</button></div>
     <div class="row"><button class="btn gold" id="showBtn">Show answer</button><button class="btn" id="backBtn">Back to board (keep square open)</button></div>
     <div class="ans" id="ans"><p class="a" id="ansText"></p><p class="why" id="whyText"></p></div>
     <div class="award" id="award">
@@ -130,9 +130,9 @@ button{font:inherit;cursor:pointer}
   <div class="card rules">
     <h2 class="tag" id="rulesTitle" style="font-size:40px;margin:0;color:var(--gold)">How to Play</h2>
     <ol>
-      <li>Get into 5 teams and type your team names at the bottom.</li>
+      <li>Get into 5 teams of about 4 and come up with a team name.</li>
       <li>Teams take turns picking a category and a point value.</li>
-      <li>Read the clue. Talk with your team for 20 seconds.</li>
+      <li>Read the clue. Talk with your team for 45 seconds.</li>
       <li>Answer like a question: "What is gravity?"</li>
       <li>Right answer: your team gets the points. Wrong answer: you lose those points, and another team can try to steal.</li>
       <li>When every square is gone, the team with the most points wins!</li>
@@ -228,8 +228,8 @@ function drawTeams(){
       <div class="adj"><button data-t="${i}" data-d="100" aria-label="Add 100 to ${esc(n)}">+100</button><button data-t="${i}" data-d="-100" aria-label="Take 100 from ${esc(n)}">−100</button></div>
     </div>`}).join("");
 }
-let cur=null,tick=null,left=20;
-function stopTimer(){clearInterval(tick);tick=null;left=20;$("clock").textContent="20";$("clock").classList.remove("low");$("timerBtn").textContent="Start 20-second timer"}
+let cur=null,tick=null,left=45;
+function stopTimer(){clearInterval(tick);tick=null;left=45;$("clock").textContent="45";$("clock").classList.remove("low");$("timerBtn").textContent="Start 45-second timer"}
 function openClue(id){
   const [ci,vi]=id.split("-").map(Number),c=CATS[ci],[q,a,w]=c.q[vi];
   cur={id,ci,vi,val:VALS[vi]};
@@ -259,7 +259,7 @@ $("awardBtns").addEventListener("click",e=>{const b=e.target.closest("button");i
   const i=+(b.dataset.g??b.dataset.m),d=b.dataset.g!==undefined?cur.val:-cur.val;S.scores[i]+=d;save();drawTeams();
   b.animate?.([{transform:"scale(1.15)"},{transform:"scale(1)"}],{duration:200})});
 $("timerBtn").addEventListener("click",()=>{if(tick){stopTimer();return}
-  left=20;$("timerBtn").textContent="Stop timer";tick=setInterval(()=>{left--;$("clock").textContent=Math.max(left,0);$("clock").classList.toggle("low",left<=5);
+  left=45;$("timerBtn").textContent="Stop timer";tick=setInterval(()=>{left--;$("clock").textContent=Math.max(left,0);$("clock").classList.toggle("low",left<=5);
   if(left<=0){clearInterval(tick);tick=null;$("clock").textContent="Time!";$("timerBtn").textContent="Reset timer"}},1000)});
 $("teams").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;S.scores[+b.dataset.t]+=+b.dataset.d;save();drawTeams()});
 $("teams").addEventListener("change",e=>{const m=e.target.id.match(/^name(\d)$/);if(!m)return;
