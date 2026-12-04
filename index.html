@@ -1,0 +1,281 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>CHAP Science Jeopardy</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Bebas+Neue&family=Nunito:wght@600;700;800&display=swap" rel="stylesheet">
+<style>
+/* VOICE: game-show night, loud but friendly for 10-year-olds
+   IDEA: the TV game board under a retro sunset sky
+   PICTURE: the 6x5 board itself, big gold numbers on deep blue tiles
+   COLOUR and TYPE: deep blue #1a1aa8 tiles, gold #ffc319, sunset pink/orange band; Bebas Neue + Nunito
+   LAYOUT: board on top, 5 team score cards below, clue opens full screen */
+:root{color-scheme:dark;--sky:#0b0b4a;--tile:#1c1cb0;--tile2:#12128a;--gold:#ffc319;--ink:#fff;--muted:#b9bdf5;--pink:#ff3d8b;--orange:#ff8a1f}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;color:var(--ink);font:17px/1.5 Nunito,system-ui,sans-serif;overflow-x:clip;min-height:100vh;
+background:linear-gradient(180deg,#07073a 0%,#14137a 48%,#c2287a 62%,#ff8a1f 68%,#2d5be0 72%,#0b0b4a 100%) fixed}
+h1,h2,.bebas{font-family:"Bebas Neue",Impact,sans-serif;font-weight:400;letter-spacing:.02em}
+button{font:inherit;cursor:pointer}
+:focus-visible{outline:3px solid var(--gold);outline-offset:3px}
+@media (prefers-reduced-motion:reduce){*,*::before,*::after{animation:none!important;transition:none!important}}
+</style>
+</head>
+<body>
+
+<style>
+.top{display:flex;flex-wrap:wrap;align-items:center;justify-content:space-between;gap:12px;padding:18px max(3vw,14px) 6px;max-width:1300px;margin:auto}
+.top h1{margin:0;font-size:clamp(34px,5vw,52px);line-height:1;color:var(--gold);text-shadow:0 3px 0 #7a3a00,0 6px 18px rgba(0,0,0,.5)}
+.top p{margin:2px 0 0;color:var(--muted);font-size:15px}
+.tools{display:flex;gap:8px;flex-wrap:wrap}
+.btn{min-height:44px;padding:8px 16px;border-radius:10px;border:2px solid rgba(255,255,255,.35);background:rgba(10,10,60,.55);color:#fff;font-weight:800}
+.btn:hover{border-color:var(--gold)}
+.btn.gold{background:var(--gold);color:#121260;border-color:var(--gold)}
+</style>
+<header class="top">
+  <div><h1>CHAP Science Jeopardy</h1><p>Pick a square, read the clue, and answer like a question: "What is...?"</p></div>
+  <div class="tools">
+    <button class="btn" id="rulesBtn">How to play</button>
+    <button class="btn" id="fsBtn">Full screen</button>
+    <button class="btn" id="resetBtn">New game</button>
+  </div>
+</header>
+
+<style>
+.wrap{max-width:1300px;margin:auto;padding:8px max(3vw,14px) 20px}
+.board{display:grid;grid-template-columns:repeat(6,minmax(0,1fr));gap:clamp(4px,.8vw,10px);background:#05052e;border:4px solid #05052e;border-radius:14px;padding:clamp(4px,.8vw,10px);box-shadow:0 20px 50px rgba(0,0,0,.5)}
+.cat,.sq{border-radius:8px;display:flex;align-items:center;justify-content:center;text-align:center}
+.cat{background:linear-gradient(180deg,var(--tile),var(--tile2));min-height:clamp(54px,8vw,84px);padding:6px;font-family:"Bebas Neue",Impact,sans-serif;font-size:clamp(15px,2.1vw,26px);line-height:1;border-bottom:3px solid #000}
+.sq{border:0;min-height:clamp(56px,9vw,96px);background:linear-gradient(180deg,#2424c8,var(--tile2));color:var(--gold);font-family:"Bebas Neue",Impact,sans-serif;font-size:clamp(24px,4.2vw,54px);text-shadow:0 3px 0 #000;box-shadow:inset 0 2px 0 rgba(255,255,255,.18),inset 0 -4px 0 rgba(0,0,0,.35);transition:transform .12s}
+.sq:hover:not(.used){transform:scale(1.04)}
+.sq.used{background:#0a0a3a;color:rgba(255,255,255,.28);text-shadow:none;box-shadow:inset 0 0 0 2px rgba(255,255,255,.08);font-size:clamp(14px,1.8vw,20px);flex-direction:column;gap:2px}
+.sq.used svg{width:clamp(18px,2.6vw,30px);height:auto}
+.sq.used small{font-family:Nunito,sans-serif;font-weight:700;font-size:clamp(10px,1.1vw,13px);letter-spacing:.03em}
+.progress{margin:10px 2px 0;color:var(--muted);font-size:14px}
+</style>
+<main class="wrap">
+  <div class="board" id="board" aria-label="Game board"></div>
+  <p class="progress" id="progress"></p>
+</main>
+
+<style>
+.scores{max-width:1300px;margin:auto;padding:0 max(3vw,14px) 40px}
+.scores h2{margin:0 0 8px;font-size:32px;color:var(--gold)}
+.scores .hint{margin:-6px 0 12px;color:var(--muted);font-size:14px}
+.teams{display:grid;grid-template-columns:repeat(5,minmax(0,1fr));gap:12px}
+.team{background:rgba(8,8,50,.82);border:2px solid rgba(255,255,255,.15);border-radius:14px;padding:12px;display:flex;flex-direction:column;gap:8px}
+.team.lead{border-color:var(--gold);box-shadow:0 0 0 3px rgba(255,195,25,.25)}
+.team input{width:100%;font:800 16px Nunito,sans-serif;color:#fff;background:transparent;border:0;border-bottom:2px dashed rgba(255,255,255,.3);padding:6px 2px;min-height:40px}
+.team input:focus{border-bottom-color:var(--gold);outline:none}
+.pts{font-family:"Bebas Neue",Impact,sans-serif;font-size:clamp(38px,4.6vw,56px);line-height:1;color:var(--gold);text-align:center;white-space:nowrap}
+.pts.neg{color:#ff7a9c}
+.adj{display:grid;grid-template-columns:1fr 1fr;gap:6px}
+.adj button{min-height:44px;border-radius:8px;border:0;font-weight:800;background:#2a2ad0;color:#fff}
+.adj button:last-child{background:#3a1550}
+.crown{font-size:12px;color:var(--gold);text-align:center;min-height:18px;font-weight:800}
+@media(max-width:900px){.teams{grid-template-columns:repeat(auto-fit,minmax(150px,1fr))}}
+@media(max-width:600px){.board{gap:3px;padding:3px}.cat{font-size:12px;min-height:46px;padding:3px}.sq{min-height:48px}}
+</style>
+<section class="scores" aria-label="Team scores">
+  <h2>Team Scores</h2>
+  <p class="hint">Click a team name to type your own. Points are added from each clue, or use the buttons to fix a score.</p>
+  <div class="teams" id="teams"></div>
+</section>
+
+<style>
+.ov{position:fixed;inset:0;z-index:20;display:none;align-items:center;justify-content:center;padding:16px;background:rgba(3,3,30,.86)}
+.ov.on{display:flex}
+.card{width:min(1000px,100%);max-height:100%;overflow:auto;background:linear-gradient(180deg,#2121c0,#10108a);border:4px solid #05052e;border-radius:18px;padding:clamp(18px,3vw,40px);text-align:center;box-shadow:0 30px 80px rgba(0,0,0,.6)}
+.tag{font-family:"Bebas Neue",Impact,sans-serif;font-size:clamp(20px,2.4vw,28px);color:#fff}
+.tag b{color:var(--gold);font-weight:400}
+.clue{font-weight:800;font-size:clamp(24px,3.6vw,44px);line-height:1.25;margin:18px auto 22px;max-width:30ch;text-wrap:balance}
+.ans{display:none;border-top:2px dashed rgba(255,255,255,.3);padding-top:16px;margin-top:6px}
+.ans.on{display:block}
+.ans .a{font-weight:800;font-size:clamp(26px,3.6vw,42px);color:var(--gold);margin:0}
+.ans .why{color:#dfe1ff;margin:6px auto 0;max-width:60ch;font-size:clamp(16px,1.8vw,20px)}
+.timer{display:flex;justify-content:center;align-items:center;gap:10px;margin-bottom:14px}
+.clock{font-family:"Bebas Neue",Impact,sans-serif;font-size:40px;line-height:1;min-width:2.2ch;color:#fff}
+.clock.low{color:#ff7a9c}
+.row{display:flex;flex-wrap:wrap;gap:8px;justify-content:center;margin-top:12px}
+.award{display:none;margin-top:18px}
+.award.on{display:block}
+.award p{margin:0 0 4px;font-weight:800}
+.award .sub{color:var(--muted);font-size:14px;font-weight:600;margin-bottom:8px}
+.tbtn{min-height:44px;padding:8px 12px;border-radius:10px;border:2px solid rgba(255,255,255,.3);background:rgba(5,5,40,.6);color:#fff;font-weight:800}
+.tbtn.got{background:#13a36b;border-color:#13a36b}
+.tbtn.miss{background:#a3134a;border-color:#a3134a}
+.rules ol{text-align:left;max-width:60ch;margin:12px auto;font-size:clamp(17px,1.8vw,21px)}
+.rules li{margin:8px 0}
+.win{font-family:"Bebas Neue",Impact,sans-serif;font-size:clamp(56px,10vw,120px);line-height:1;color:var(--gold);text-shadow:0 5px 0 #7a3a00;margin:6px 0}
+</style>
+<div class="ov" id="clueOv" role="dialog" aria-modal="true" aria-labelledby="clueText">
+  <div class="card">
+    <div class="tag" id="clueTag"></div>
+    <p class="clue" id="clueText"></p>
+    <div class="timer"><span class="clock" id="clock">20</span><button class="btn" id="timerBtn">Start 20-second timer</button></div>
+    <div class="row"><button class="btn gold" id="showBtn">Show answer</button><button class="btn" id="backBtn">Back to board (keep square open)</button></div>
+    <div class="ans" id="ans"><p class="a" id="ansText"></p><p class="why" id="whyText"></p></div>
+    <div class="award" id="award">
+      <p>Who gets the points?</p>
+      <p class="sub">Green adds points. Red takes them away for a wrong answer. Clicking a button does not close the clue, so a team can steal.</p>
+      <div class="row" id="awardBtns"></div>
+      <div class="row"><button class="btn gold" id="doneBtn">Done: back to board</button></div>
+    </div>
+  </div>
+</div>
+
+<div class="ov" id="rulesOv" role="dialog" aria-modal="true" aria-labelledby="rulesTitle">
+  <div class="card rules">
+    <h2 class="tag" id="rulesTitle" style="font-size:40px;margin:0;color:var(--gold)">How to Play</h2>
+    <ol>
+      <li>Get into 5 teams and type your team names at the bottom.</li>
+      <li>Teams take turns picking a category and a point value.</li>
+      <li>Read the clue. Talk with your team for 20 seconds.</li>
+      <li>Answer like a question: "What is gravity?"</li>
+      <li>Right answer: your team gets the points. Wrong answer: you lose those points, and another team can try to steal.</li>
+      <li>When every square is gone, the team with the most points wins!</li>
+    </ol>
+    <div class="row"><button class="btn gold" data-close>Let's play</button></div>
+  </div>
+</div>
+
+<div class="ov" id="confirmOv" role="dialog" aria-modal="true" aria-labelledby="confirmTitle">
+  <div class="card">
+    <h2 class="tag" id="confirmTitle" style="font-size:36px;margin:0">Start a new game?</h2>
+    <p>This clears all scores and opens every square again. Team names stay.</p>
+    <div class="row"><button class="btn gold" id="confirmYes">Yes, new game</button><button class="btn" data-close>Cancel</button></div>
+  </div>
+</div>
+
+<div class="ov" id="winOv" role="dialog" aria-modal="true" aria-labelledby="winName">
+  <div class="card">
+    <div class="tag">Every square is done!</div>
+    <div class="win">Winner!</div>
+    <p class="clue" id="winName" style="margin:8px auto"></p>
+    <div class="row"><button class="btn gold" data-close>See final scores</button></div>
+  </div>
+</div>
+
+<script>
+{
+const CATS=[
+{n:"Bridges",q:[
+["This is the squeezing, pushing force on the top of a bridge beam.","What is compression?","Compression squeezes things together. Its opposite is tension, which pulls and stretches."],
+["This is the weight of the bridge itself. It never changes.","What is dead load?","The beams and road are always there, so their weight stays the same."],
+["This is the weight of cars, trucks, and people on a bridge. It changes all the time.","What is live load?","Traffic comes and goes, so this weight keeps changing."],
+["This kind of bridge has a curved shape that pushes the weight out to its ends.","What is an arch bridge?","The curve sends the load outward into the supports on each side."],
+["Engineers build truss bridges out of this shape because it can't squish flat like a square can.","What is a triangle?","A square can lean over into a slanted shape. A triangle can't change shape unless a side breaks."]]},
+{n:"Atoms",q:[
+["This tiny part of an atom has a positive (+) charge.","What is a proton?","Protons have a +1 charge and live in the nucleus, the center of the atom."],
+["This tiny part of an atom has a negative (−) charge and moves around outside the nucleus.","What is an electron?","Electrons have a −1 charge and move in a cloud around the nucleus."],
+["This part of an atom has NO charge. It sits in the nucleus next to the protons.","What is a neutron?","Neutrons are not positive or negative, and they weigh about the same as a proton."],
+["When an atom loses an electron, it becomes positive. This positive atom is called this.","What is a cation?","Losing a negative electron leaves more protons than electrons, so the atom is positive."],
+["An atom has 8 protons and 9 electrons. Is it a cation or an anion?","What is an anion?","It has one extra electron, so it is negative (−1). Gaining electrons makes an anion."]]},
+{n:"Space Medicine",q:[
+["Astronauts' eyes, skin, and bones all change in space because this force is missing.","What is gravity?","Without gravity pulling things down, fluids, skin cells, and bones act differently."],
+["Space food is dried out or put in pouches to stop crumbs and this fuzzy stuff that grows on old food.","What is mold?","Crumbs can float into equipment, and mold can make astronauts sick."],
+["Astronaut Scott Kelly went to space while this person, his identical twin brother, stayed on Earth.","Who is Mark Kelly?","Scientists compared the twins to see how living in space changes the body."],
+["In space, fluid moves up into the head and presses on the back of the eye, making it do this.","What is flatten?","This is part of SANS. The optic nerve can also swell, and eyesight can get worse."],
+["This tech makes a live 3D image of a doctor on Earth so they can \"visit\" an astronaut in space.","What is holoportation?","Special cameras build a 3D image in real time, so the doctor seems to be right there."]]},
+{n:"Coke & Mentos",q:[
+["This gas makes soda fizzy and shoots out in the geyser.","What is carbon dioxide (CO₂)?","Soda is sealed with lots of CO₂ gas packed inside, just waiting to escape."],
+["Each tiny bump on a Mentos is a spot where bubbles form fast. Scientists call it a ______ site.","What is nucleation?","Every bump is a nucleation site, so bubbles form on all of them at once."],
+["Soda holds more gas than it normally could. The science word for this starts with \"super.\"","What is supersaturated?","The extra gas is trapped until something gives it an easy way out."],
+["Is the Mentos geyser a chemical reaction or a physical process?","What is a physical process?","Nothing new is made. The gas was already in the soda, and the candy just lets it out fast."],
+["Diet Coke shoots higher than regular Coke because its sweetener lowers this \"skin\" on top of the soda.","What is surface tension?","Lower surface tension lets bubbles form and pop free more easily."]]},
+{n:"Airplanes",q:[
+["Of the four forces of flight, this one pulls a plane down.","What is weight (gravity)?","Gravity pulls every plane toward the ground."],
+["Of the four forces of flight, this one slows a plane down when air pushes back on it.","What is drag?","Narrow, pointed shapes cut through the air with less drag."],
+["This force pushes a plane forward. On a jet, the engines make it.","What is thrust?","For a paper airplane, your throw gives it thrust."],
+["To help a paper airplane fly straight instead of flipping, add a paperclip to this part.","What is the nose?","A little weight in the front keeps the plane steady."],
+["Paper folding, the first step toward paper airplanes, started in this country about 2,000 years ago.","What is China?","People began folding paper into shapes soon after paper was invented there."]]},
+{n:"The Eye",q:[
+["The tough, white part of your eye is called this.","What is the sclera?","The sclera protects the inside of the eye."],
+["This colored part of your eye controls how much light gets in.","What is the iris?","The iris is what makes eyes look brown, blue, green, or hazel."],
+["This clear front part of the eye helps you focus so things don't look blurry.","What is the cornea?","The cornea is like a clear window that helps focus images."],
+["This nerve carries messages from your eye to your brain.","What is the optic nerve?","It sends electrical messages so your brain can understand what you see."],
+["The retina has rods and cones. Rods sense light. Cones help you see this.","What is color?","Cones help identify colors, and rods help you see in dim light."]]}
+];
+const VALS=[200,400,600,800,1000];
+const DEF=["Team 1","Team 2","Team 3","Team 4","Team 5"];
+const KEY="chap-jeopardy-v1";
+let S={names:DEF.slice(),scores:[0,0,0,0,0],used:[]};
+try{const s=JSON.parse(localStorage.getItem(KEY)||"null");if(s&&Array.isArray(s.scores)&&s.scores.length===5)S=s}catch(e){}
+const save=()=>{try{localStorage.setItem(KEY,JSON.stringify(S))}catch(e){}};
+const $=id=>document.getElementById(id);
+const esc=t=>String(t).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const CHECK='<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 12.5l5 5L20 6.5" fill="none" stroke="currentColor" stroke-width="3.2" stroke-linecap="round" stroke-linejoin="round"/></svg>';
+
+function drawBoard(){
+  let h=CATS.map(c=>`<div class="cat">${esc(c.n)}</div>`).join("");
+  VALS.forEach((v,vi)=>CATS.forEach((c,ci)=>{
+    const id=ci+"-"+vi,u=S.used.includes(id);
+    h+=`<button class="sq${u?" used":""}" data-id="${id}" aria-label="${esc(c.n)} for ${v} points${u?", already played. Click to open again.":""}">${u?CHECK+`<small>$${v} done</small>`:"$"+v}</button>`;
+  }));
+  $("board").innerHTML=h;
+  $("progress").textContent=`${S.used.length} of 30 squares played. Click a gray square if you need to open it again.`;
+}
+function drawTeams(){
+  const top=Math.max(...S.scores),anyPts=S.scores.some(x=>x!==0);
+  $("teams").innerHTML=S.names.map((n,i)=>{
+    const lead=anyPts&&S.scores[i]===top;
+    return `<div class="team${lead?" lead":""}">
+      <input id="name${i}" value="${esc(n)}" maxlength="24" aria-label="Name for team ${i+1}">
+      <div class="crown">${lead?"In the lead":""}</div>
+      <div class="pts${S.scores[i]<0?" neg":""}">${S.scores[i]<0?"−":""}${Math.abs(S.scores[i])}</div>
+      <div class="adj"><button data-t="${i}" data-d="100" aria-label="Add 100 to ${esc(n)}">+100</button><button data-t="${i}" data-d="-100" aria-label="Take 100 from ${esc(n)}">−100</button></div>
+    </div>`}).join("");
+}
+let cur=null,tick=null,left=20;
+function stopTimer(){clearInterval(tick);tick=null;left=20;$("clock").textContent="20";$("clock").classList.remove("low");$("timerBtn").textContent="Start 20-second timer"}
+function openClue(id){
+  const [ci,vi]=id.split("-").map(Number),c=CATS[ci],[q,a,w]=c.q[vi];
+  cur={id,ci,vi,val:VALS[vi]};
+  $("clueTag").innerHTML=`${esc(c.n)} · <b>$${VALS[vi]}</b>`;
+  $("clueText").textContent=q;$("ansText").textContent=a;$("whyText").textContent=w;
+  $("ans").classList.remove("on");$("award").classList.remove("on");$("showBtn").style.display="";
+  $("awardBtns").innerHTML=S.names.map((n,i)=>`<span style="display:inline-flex;gap:4px"><button class="tbtn got" data-g="${i}">${esc(n)} +${cur.val}</button><button class="tbtn miss" data-m="${i}" aria-label="${esc(n)} minus ${cur.val}">−${cur.val}</button></span>`).join("");
+  stopTimer();open("clueOv");$("showBtn").focus();
+}
+function open(id){$(id).classList.add("on")}
+function close(id){$(id).classList.remove("on")}
+function finishClue(){
+  if(cur&&!S.used.includes(cur.id))S.used.push(cur.id);
+  save();stopTimer();close("clueOv");drawBoard();drawTeams();cur=null;
+  if(S.used.length===30){
+    const top=Math.max(...S.scores),w=S.names.filter((n,i)=>S.scores[i]===top);
+    $("winName").textContent=(w.length>1?"It's a tie: ":"")+w.join(" and ")+` with ${top} points!`;open("winOv");
+  }
+}
+
+$("board").addEventListener("click",e=>{const b=e.target.closest(".sq");if(!b)return;const id=b.dataset.id;
+  if(S.used.includes(id)){S.used=S.used.filter(x=>x!==id);save()}openClue(id)});
+$("showBtn").addEventListener("click",()=>{$("ans").classList.add("on");$("award").classList.add("on");$("showBtn").style.display="none";clearInterval(tick)});
+$("backBtn").addEventListener("click",()=>{stopTimer();close("clueOv");drawBoard();cur=null});
+$("doneBtn").addEventListener("click",finishClue);
+$("awardBtns").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!cur)return;
+  const i=+(b.dataset.g??b.dataset.m),d=b.dataset.g!==undefined?cur.val:-cur.val;S.scores[i]+=d;save();drawTeams();
+  b.animate?.([{transform:"scale(1.15)"},{transform:"scale(1)"}],{duration:200})});
+$("timerBtn").addEventListener("click",()=>{if(tick){stopTimer();return}
+  left=20;$("timerBtn").textContent="Stop timer";tick=setInterval(()=>{left--;$("clock").textContent=Math.max(left,0);$("clock").classList.toggle("low",left<=5);
+  if(left<=0){clearInterval(tick);tick=null;$("clock").textContent="Time!";$("timerBtn").textContent="Reset timer"}},1000)});
+$("teams").addEventListener("click",e=>{const b=e.target.closest("button[data-t]");if(!b)return;S.scores[+b.dataset.t]+=+b.dataset.d;save();drawTeams()});
+$("teams").addEventListener("change",e=>{const m=e.target.id.match(/^name(\d)$/);if(!m)return;
+  S.names[+m[1]]=e.target.value.trim()||DEF[+m[1]];save();drawTeams()});
+$("teams").addEventListener("keydown",e=>{if(e.key==="Enter"&&e.target.tagName==="INPUT")e.target.blur()});
+$("rulesBtn").addEventListener("click",()=>open("rulesOv"));
+$("resetBtn").addEventListener("click",()=>open("confirmOv"));
+$("confirmYes").addEventListener("click",()=>{S.scores=[0,0,0,0,0];S.used=[];save();close("confirmOv");drawBoard();drawTeams()});
+$("fsBtn").addEventListener("click",()=>{try{document.fullscreenElement?document.exitFullscreen():document.documentElement.requestFullscreen().catch(()=>{})}catch(e){}});
+document.querySelectorAll("[data-close]").forEach(b=>b.addEventListener("click",()=>close(b.closest(".ov").id)));
+document.addEventListener("keydown",e=>{if(e.key!=="Escape")return;
+  if($("clueOv").classList.contains("on")){stopTimer();close("clueOv");drawBoard();cur=null}
+  ["rulesOv","confirmOv","winOv"].forEach(close)});
+drawBoard();drawTeams();
+if(!S.used.length&&S.scores.every(x=>x===0))open("rulesOv");
+}
+</script>
+</body>
+</html>
