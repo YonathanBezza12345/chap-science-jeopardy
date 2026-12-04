@@ -114,12 +114,16 @@ button{font:inherit;cursor:pointer}
   <div class="card">
     <div class="tag" id="clueTag"></div>
     <p class="clue" id="clueText"></p>
+    <div class="row" id="clueRow"><button class="btn gold" id="clueBtn">Show clue</button></div>
+    <div id="afterClue">
     <div class="timer"><span class="clock" id="clock">45</span><button class="btn" id="timerBtn">Start 45-second timer</button></div>
-    <div class="row"><button class="btn gold" id="showBtn">Show answer</button><button class="btn" id="backBtn">Back to board (keep square open)</button></div>
+    <div class="row"><button class="btn gold" id="showBtn">Show answer</button></div>
+    </div>
+    <div class="row"><button class="btn" id="backBtn">Back to board (keep square open)</button></div>
     <div class="ans" id="ans"><p class="a" id="ansText"></p><p class="why" id="whyText"></p></div>
     <div class="award" id="award">
       <p>Who gets the points?</p>
-      <p class="sub">Green adds points. Red takes them away for a wrong answer. Clicking a button does not close the clue, so a team can steal.</p>
+      <p class="sub">Click the team that got it right. To fix a mistake, use the +100 and −100 buttons on the scoreboard.</p>
       <div class="row" id="awardBtns"></div>
       <div class="row"><button class="btn gold" id="doneBtn">Done: back to board</button></div>
     </div>
@@ -134,7 +138,7 @@ button{font:inherit;cursor:pointer}
       <li>Teams take turns picking a category and a point value.</li>
       <li>Read the clue. Talk with your team for 45 seconds.</li>
       <li>Answer like a question: "What is gravity?"</li>
-      <li>Right answer: your team gets the points. Wrong answer: you lose those points, and another team can try to steal.</li>
+      <li>Right answer: your team gets the points. Wrong answer: another team can try to steal.</li>
       <li>When every square is gone, the team with the most points wins!</li>
     </ol>
     <div class="row"><button class="btn gold" data-close>Let's play</button></div>
@@ -236,8 +240,9 @@ function openClue(id){
   $("clueTag").innerHTML=`${esc(c.n)} · <b>$${VALS[vi]}</b>`;
   $("clueText").textContent=q;$("ansText").textContent=a;$("whyText").textContent=w;
   $("ans").classList.remove("on");$("award").classList.remove("on");$("showBtn").style.display="";
-  $("awardBtns").innerHTML=S.names.map((n,i)=>`<span style="display:inline-flex;gap:4px"><button class="tbtn got" data-g="${i}">${esc(n)} +${cur.val}</button><button class="tbtn miss" data-m="${i}" aria-label="${esc(n)} minus ${cur.val}">−${cur.val}</button></span>`).join("");
-  stopTimer();open("clueOv");$("showBtn").focus();
+  $("awardBtns").innerHTML=S.names.map((n,i)=>`<button class="tbtn got" data-g="${i}">${esc(n)} +${cur.val}</button>`).join("");
+  $("clueText").style.display="none";$("clueRow").style.display="";$("afterClue").style.display="none";
+  stopTimer();open("clueOv");$("clueBtn").focus();
 }
 function open(id){$(id).classList.add("on")}
 function close(id){$(id).classList.remove("on")}
@@ -252,11 +257,12 @@ function finishClue(){
 
 $("board").addEventListener("click",e=>{const b=e.target.closest(".sq");if(!b)return;const id=b.dataset.id;
   if(S.used.includes(id)){S.used=S.used.filter(x=>x!==id);save()}openClue(id)});
+$("clueBtn").addEventListener("click",()=>{$("clueText").style.display="";$("clueRow").style.display="none";$("afterClue").style.display="";$("showBtn").focus()});
 $("showBtn").addEventListener("click",()=>{$("ans").classList.add("on");$("award").classList.add("on");$("showBtn").style.display="none";clearInterval(tick)});
 $("backBtn").addEventListener("click",()=>{stopTimer();close("clueOv");drawBoard();cur=null});
 $("doneBtn").addEventListener("click",finishClue);
 $("awardBtns").addEventListener("click",e=>{const b=e.target.closest("button");if(!b||!cur)return;
-  const i=+(b.dataset.g??b.dataset.m),d=b.dataset.g!==undefined?cur.val:-cur.val;S.scores[i]+=d;save();drawTeams();
+  const i=+b.dataset.g;S.scores[i]+=cur.val;save();drawTeams();
   b.animate?.([{transform:"scale(1.15)"},{transform:"scale(1)"}],{duration:200})});
 $("timerBtn").addEventListener("click",()=>{if(tick){stopTimer();return}
   left=45;$("timerBtn").textContent="Stop timer";tick=setInterval(()=>{left--;$("clock").textContent=Math.max(left,0);$("clock").classList.toggle("low",left<=5);
